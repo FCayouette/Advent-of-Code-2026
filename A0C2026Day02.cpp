@@ -1,5 +1,10 @@
 import std;
 
+struct CharPairHasher
+{
+	constexpr size_t operator()(const std::pair<char, char>& p) const { return (static_cast<size_t>(p.first) << 8) | p.second; }
+};
+
 int main(int argc, char* argv[])
 {
 	auto ChronoStart = std::chrono::high_resolution_clock::now();
@@ -19,7 +24,7 @@ int main(int argc, char* argv[])
 	std::string input;
 	in >> input;
 	constexpr std::string_view waypoints = "roygbv";
-	std::map<std::pair<char, char>, int> distances;
+	std::unordered_map<std::pair<char, char>, int, CharPairHasher> distances;
 	for (int i = 0; i < waypoints.size(); ++i)
 	{
 		char start = waypoints[i];
