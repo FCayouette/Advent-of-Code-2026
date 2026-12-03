@@ -11,13 +11,13 @@ int main(int argc, char* argv[])
 
 	std::ifstream in(argv[1]);
 	std::string line;
-	std::vector<std::string> map;
 	if (!in)
 	{
 		std::cout << std::format("Could not open file {}.\nAborting!\n", argv[1]);
 		return -1;
 	}
 
+	std::vector<std::string> map;
 	while (in >> line)
 		map.emplace_back(std::move(line));
 
@@ -25,7 +25,7 @@ int main(int argc, char* argv[])
 	for (size_t i = 0; i < map.size() - 1; ++i)
 		for (size_t j = 0; j < map.front().size() - 1; ++j)
 			if (map[i][j] == '#')
-				for (size_t x = 1; x < map.size() && x < map.front().size(); ++x)
+				for (size_t x = 1, maxX = std::max(map.size() - i, map.front().size() - j); x < maxX; ++x)
 				{
 					if (i+x < map.size() && j+x < map.front().size() && map[i + x][j] == '#' && map[i][j + x] == '#' && map[i + x][j + x] == '#')
 					{
