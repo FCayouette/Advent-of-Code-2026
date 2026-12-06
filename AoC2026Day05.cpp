@@ -10,8 +10,54 @@ enum class OP: char
 };
 struct Inst
 {
-	size_t val1 = {}, val2 = {};
+	int val1 = {}, val2 = {};
 	OP op = OP::NUM;
+	Inst(const std::string& line)
+	{
+		if (line.size() == 3)
+			val1 = line[1] - '0';
+		else if (line[1] == '*')
+		{
+			val1 = line[2] - '0';
+			op = OP::MUL;
+		}
+		else if (line[1] == '/')
+		{
+			val1 = line[2] - '0';
+			op = OP::DIV;
+		}
+		else if (line[2] == '-')
+		{
+			val1 = line[1];
+			val2 = line[4];
+			op = OP::REP;
+		}
+		else if (line[1] == 'o')
+			op = OP::OCT;
+		else
+		{
+			val1 = 10;
+			op = OP::DIV;
+		}
+	}
+	int Do(int v) const
+	{
+		switch (op)
+		{
+		case OP::NUM: return v * 10 + val1;
+		case OP::MUL: return v * val1;
+		case OP::DIV: return v / val1;
+		case OP::REP:
+		{
+			std::string s = std::format("{}", v);
+			for (char& c : s)
+				if (c == val1) c = static_cast<char>(val2);
+			return std::atoi(s.data());
+		}
+		default: // OCT
+			return std::atoi(std::format("{:o}", v).data());
+		}
+	}
 };
 
 int main(int argc, char* argv[])
@@ -33,68 +79,31 @@ int main(int argc, char* argv[])
 
 	std::vector<Inst> instructions;
 	while (in >> line)
-	{
-		line = line.substr(1, line.length() - 2);
-		if (line.size() == 1)
-			instructions.emplace_back(line[0] - '0', 0, OP::NUM);
-		else if (line[0] == '*')
-			instructions.emplace_back((line[1] - '0'), 0, OP::MUL);
-		else if (line[0] == '/')
-			instructions.emplace_back((line[1] - '0'), 0, OP::DIV);
-		else if (line[1] == '-')
-			instructions.emplace_back(line[0], line[3], OP::REP);
-		else if (line[0] == 'o')
-			instructions.emplace_back(0, 0, OP::OCT);
-		else instructions.emplace_back(10, 0, OP::DIV);
-	}
-
-	std::unordered_set<size_t> possibleValues = { 0 }, current = possibleValues, next;
-	size_t iteration = 0, part1 = 0;
-	while(!current.empty())
+		instructions.emplace_back(line);
+	
+	std::unordered_set<int> possibleValues = { 0 }, current = possibleValues, next;
+	int part1 = 0;
+	for (int iteration = 0; iteration < 3; ++iteration)
 	{	
-		for (size_t v : current)
+		for (int v : current)
 			for (const Inst& i : instructions)
-			{
-				if (!v)
-				{
-					if (i.op != OP::NUM && i.op != OP::REP)
-						continue;
-					if (i.op == OP::REP && i.val1 != '0')
-						continue;
-				}
-				size_t n = 0;
-				switch (i.op)
-				{
-				case OP::NUM:
-					n = (v * 10 + i.val1); 
-					break;
-				case OP::MUL:
-					n = (v * i.val1);
-					break;
-				case OP::DIV:
-					n = (v / i.val1);
-					break;
-				case OP::REP:
-				{
-					std::string s = std::format("{}", v);
-					for (char& c : s)
-						if (c == i.val1) c = static_cast<char>(i.val2);
-					n = (std::atoi(s.data()));
-					break;
-				}
-				default: // OCT
-					n = (std::atoi(std::format("{:o}", v).data()));
-					break;
-				}
-				if (n < 10000 && possibleValues.insert(n).second)
+				if (int n= i.Do(v); n < 10000 && possibleValues.insert(n).second)
 					next.insert(n);
-			}
 		std::swap(next, current);
 		next.clear();
-		if (++iteration == 3)
-			part1 = std::accumulate(possibleValues.cbegin(), possibleValues.cend(), 0ull);
 	}
-	
-	std::cout << std::format("Part 1: {}\nPart 2: {}\n", part1, std::accumulate(possibleValues.cbegin(), possibleValues.cend(), 0ull));
+	part1 = std::accumulate(possibleValues.cbegin(), possibleValues.cend(), 0);
+	std::stack<int> toProcess = { current.cbegin(), current.cend() };
+	while (!toProcess.empty())
+	{
+		int v = toProcess.top();
+		toProcess.pop();
+		for (const Inst& i : instructions)
+		
+			if (int n = i.Do(v); n < 10000 && possibleValues.insert(n).second)
+				toProcess.push(n);
+		
+	}
+	std::cout << std::format("Part 1: {}\nPart 2: {}\n", part1, std::accumulate(possibleValues.cbegin(), possibleValues.cend(), 0));
 	std::cout << std::format("Duration: {}\n", std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now() - ChronoStart));
 }
